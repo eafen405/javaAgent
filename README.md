@@ -2,18 +2,34 @@
 
 四人 Java 课程项目：面向中文玩家的《原神》剧情考据网站。用户可以用模糊的剧情片段提问，查看模型找到了什么、哪些说法有原文支持，以及哪些问题仍无法确认。
 
-**当前进度：语料和首版接口已整理。** 可以用原创样例分别开发四个模块。网站、数据库和模型调用尚未实现。
+**当前进度：可运行的联调骨架。** React 和 Spring Boot 共用原创灯塔样例，已接通剧情进度和查证事件流。当前回放固定结果，不调用模型，不读真实游戏语料；数据库、检索和研究手记仍待实现。
 
 ## 领取任务
 
-先看[仓库协作规则与分工](AGENTS.md)，再读自己负责的接口。交给 AI 时可直接说：“按 AGENTS.md 做模块 B，只完成检索一节的样例验收，汇报改动、验证命令和仍在模拟的依赖。”将模块和验收项替换成自己的任务即可。
+克隆仓库后，打开对应任务说明，把全文交给自己的编码助手即可。分支和修改范围见 [AGENTS.md](AGENTS.md)，首版接口见 [contracts](contracts/README.md)。
 
-| 负责人 | 第一次交付 | 开发依据 |
+| 负责人 | 第一次交付 | GitHub |
 | --- | --- | --- |
-| A 语料 | 将一段原创样例或本地任务资料导出为可按场景、分支、说话人追溯的段落 | [导入](contracts/README.md#导入) · [JSON Schema](contracts/passage.schema.json) |
-| B 检索 | 用样例跑通查询、上下文、关联查证和进度过滤 | [检索](contracts/README.md#检索) · [Java 接口](backend/src/main/java/akasha/retrieval/EvidenceIndex.java) |
-| 组长 | 用样例替代云端模型，跑通一次从提交问题到返回带引文回答的流程 | [查证](contracts/README.md#查证) · [问题样例](contracts/examples/question.json) |
-| C 网站 | 用本地事件流展示查证记录、逐段回答和可展开的出处 | [网页](contracts/README.md#网页) · [OpenAPI](contracts/openapi.yaml) · [事件样例](contracts/examples/answer.sse) |
+| A 语料 | [导出可追溯的剧情段落](docs/tasks/A-ingest.md) | [#9](https://github.com/eafen405/javaAgent/issues/9) |
+| B 检索 | [实现 Java 内存检索和进度过滤](docs/tasks/B-retrieval.md) | [#8](https://github.com/eafen405/javaAgent/issues/8) |
+| C 网站 | [引文上下文和研究手记](docs/tasks/C-web.md) | [#10](https://github.com/eafen405/javaAgent/issues/10) |
+| 组长 | [接入模型、校验引文与集成](contracts/README.md#查证) | [#11](https://github.com/eafen405/javaAgent/issues/11) |
+
+## 启动样例
+
+仅看网页：安装 Node.js 24，在仓库根目录运行以下命令，打开终端显示的本地地址。第一次安装依赖需要联网，回放本身不依赖后端。
+
+```sh
+cd frontend
+npm ci
+npm run dev:mock
+```
+
+前后端联调：用 JDK 21，在 `backend/` 运行 `./mvnw spring-boot:run`（Windows 使用 `./mvnw.cmd spring-boot:run`）。另开终端进入 `frontend/`，第一次运行 `npm ci`，再运行 `npm run dev`。Vite 将 `/api` 转发到本机 8080 端口。两种启动方式选一种即可。
+
+保留预填问题，选择“序章”查证应得到“证据不足”，切换至“第一章”再查应出现值班簿引文。其他问题返回澄清。联调模式下只开放 `GET /api/v1/progress` 和 `POST /api/v1/inquiries`，对应后端 `demo` 配置。
+
+验证：在 `backend/` 执行 `./mvnw test`，在 `frontend/` 执行 `npm run build`。
 
 ## 一次查证
 

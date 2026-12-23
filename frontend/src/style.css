@@ -1,0 +1,83 @@
+:root {
+  font-family: 'Microsoft YaHei', 'PingFang SC', sans-serif;
+  color: #1c3737;
+  background: #fafbf9;
+  --green: #106355;
+  --muted: #536e6c;
+  --line: #dce5df;
+  --serif: 'Songti SC', 'STSong', 'SimSun', serif;
+}
+* { box-sizing: border-box; }
+body, h1, h2, p { margin: 0; }
+button, input, select { font: inherit; color: inherit; }
+button, select, summary { cursor: pointer; }
+button { border: 0; background: none; padding: 8px; }
+button:disabled, select:disabled { cursor: default; opacity: .55; }
+:focus-visible { outline: 2px solid var(--green); outline-offset: 3px; }
+svg { flex: none; }
+header, .actions, .brand, .mode, .eyebrow, .query, label, button, h2, summary {
+  display: flex; align-items: center; gap: 9px;
+}
+header, .actions { justify-content: space-between; }
+header { height: 72px; padding: 0 max(5%, (100% - 1160px) / 2); border-bottom: 1px solid var(--line); }
+.brand { font: 22px var(--serif); color: var(--green); }
+.brand span { color: var(--muted); font: 17px Georgia, serif; }
+.mode, .eyebrow { font-size: 13px; color: var(--muted); }
+main { width: min(820px, 90%); margin: 5vh auto 72px; }
+.case { position: relative; padding: 72px 0 64px 8px; isolation: isolate; }
+.case::before {
+  content: ''; position: absolute; inset: -8% -1% 1% 25%; z-index: -1;
+  background: url('/harbor.webp') center 45% / auto 112% no-repeat;
+  mask-image: linear-gradient(to right, transparent 10%, black 32%, black 76%, transparent 90%), linear-gradient(transparent, black 7%, black 82%, transparent);
+  mask-composite: intersect;
+}
+.eyebrow { color: var(--green); font-weight: 600; }
+h1 { font: bold 52px/1.24 var(--serif); margin: 16px 0 12px; }
+.case p { color: var(--muted); line-height: 1.8; font-size: 15px; }
+form {
+  background: white; padding: 16px 20px 18px; border: 1px solid #c4d6ce;
+  border-radius: 8px; box-shadow: 0 6px 26px #163b300b;
+}
+form:focus-within { border-color: #599c8d; }
+.query { color: var(--muted); gap: 12px; min-height: 42px; }
+input { min-width: 0; flex: 1; border: 0; background: none; padding: 4px 0; color: #203535; font-size: 17px; }
+input:focus-visible { outline: none; }
+.actions { margin-top: 14px; border-top: 1px solid #edf0ec; padding-top: 15px; }
+label { font-size: 14px; color: var(--muted); gap: 6px; position: relative; }
+select { appearance: none; border: none; padding: 9px 23px 9px 5px; background: none; color: var(--green); font-weight: 600; }
+label svg:last-child { pointer-events: none; position: absolute; right: 3px; color: var(--green); }
+.primary { justify-content: center; border-radius: 6px; background: var(--green); color: white; font-weight: 600; width: 99px; height: 40px; font-size: 15px; }
+.primary:hover:not(:disabled) { background: #08493f; }
+.result { margin: 34px 4px 0; }
+h2 { font-size: 17px; }
+small { color: #845721; font-size: 13px; font-weight: 500; margin-left: auto; }
+ol { display: flex; flex-wrap: wrap; padding: 0; gap: 8px 24px; margin: 12px 0 20px; list-style: none; color: var(--muted); font-size: 13px; }
+article { padding: 16px 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+article p { line-height: 1.85; margin-bottom: 8px; }
+summary { list-style: none; width: fit-content; color: var(--green); font-size: 14px; padding: 7px 0; }
+summary:hover { text-decoration: underline; }
+summary::-webkit-details-marker { display: none; }
+details[open] summary svg:last-child { transform: rotate(180deg); }
+blockquote { border-left: 2px solid #90b8ad; margin: 7px 0 10px 6px; padding: 2px 14px; color: var(--muted); line-height: 1.8; font-size: 15px; }
+[role='alert'] { color: #a34331; display: flex; align-items: center; margin: 16px 0; }
+[role='alert'] button { text-decoration: underline; flex: none; }
+@media (max-width: 620px) {
+  header { height: 60px; }
+  .brand { font-size: 18px; gap: 6px; }
+  .brand span { font-size: 15px; }
+  main { margin-top: 18px; }
+  .case { padding: 54px 0 38px; }
+  .case::before {
+    inset: -5% -5% 3% 30%; background-position: 59% 43%;
+    mask-image: linear-gradient(to right, transparent 12%, black 50%, black 88%, transparent), linear-gradient(transparent, black 8%, black 82%, transparent);
+  }
+  h1 { font-size: 36px; margin: 12px 0; }
+  .case p { max-width: 145px; text-wrap: balance; font-size: 14px; }
+  form { padding: 10px 13px 13px; }
+  .query { gap: 8px; }
+  input { font-size: 16px; }
+  .actions { margin-top: 7px; padding-top: 10px; }
+  .primary { width: 80px; }
+  .result { margin-top: 26px; }
+  ol { gap: 8px 12px; font-size: 12px; }
+}
