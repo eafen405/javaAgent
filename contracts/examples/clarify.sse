@@ -1,0 +1,6 @@
+event: delta
+data: {"text":"这份样例只收录了灯塔事件。你想问的是守灯人昨晚真的提前熄灯了吗？","citations":[]}
+
+event: done
+data: {"outcome":"clarify"}
+

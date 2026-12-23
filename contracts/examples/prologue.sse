@@ -1,0 +1,15 @@
+event: tool
+data: {"name":"search","count":1}
+
+event: tool
+data: {"name":"readContext","count":2}
+
+event: tool
+data: {"name":"findRelated","count":0}
+
+event: delta
+data: {"text":"船工说守灯人提前熄了灯，但他没有亲眼见到。目前只有转述，还不能确认灯是否真的熄灭。","citations":[{"passageId":"dock.1","originId":"rumor","sourceType":"QUEST","title":"码头来客","location":"栈桥对话 1","speaker":"船工","text":"昨晚守灯人提前熄了灯。"},{"passageId":"dock.2","originId":"hearsay","sourceType":"QUEST","title":"码头来客","location":"栈桥对话 2","speaker":"船工","text":"我没亲眼见到，是听码头的人说的。"}]}
+
+event: done
+data: {"outcome":"insufficient"}
+

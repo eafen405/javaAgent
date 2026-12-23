@@ -1,2 +1,4 @@
 # SSE dispatch requires a terminating empty line, including after the last event.
 *.sse text eol=lf whitespace=-blank-at-eof
+backend/mvnw text eol=lf
+backend/mvnw.cmd text eol=crlf
