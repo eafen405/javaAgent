@@ -1,0 +1,187 @@
+openapi: 3.1.0
+info:
+  title: Akasha 中文剧情考据
+  version: 1.0.0
+  description: 同源访问。服务端为浏览器分配匿名会话，手记归当前会话所有。查证按问题独立执行。
+servers:
+  - url: /api/v1
+paths:
+  /progress:
+    get:
+      operationId: listProgress
+      responses:
+        '200':
+          description: 按可见范围从小到大排列，第一项为默认进度
+          content:
+            application/json:
+              schema:
+                type: array
+                minItems: 1
+                items:
+                  type: object
+                  required: [progressId, label]
+                  properties:
+                    progressId: {type: string}
+                    label: {type: string}
+  /inquiries:
+    post:
+      operationId: investigate
+      summary: 提交一次查证，用 fetch 读取同一响应的 SSE
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/Question'}
+      responses:
+        '200':
+          description: 每帧的 event 对应下表的键，data 是相应的 JSON。done 或 error 终止流。
+          content:
+            text/event-stream:
+              schema: {type: string}
+              x-sse-events:
+                tool: {$ref: '#/components/schemas/Tool'}
+                delta: {$ref: '#/components/schemas/Delta'}
+                done: {$ref: '#/components/schemas/Done'}
+                error: {$ref: '#/components/schemas/Error'}
+        '400': {$ref: '#/components/responses/Invalid'}
+        '404': {$ref: '#/components/responses/Unavailable'}
+        '503':
+          description: 启动查证前模型或检索不可用
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+  /passages/{passageId}:
+    get:
+      operationId: readPassage
+      parameters:
+        - {name: passageId, in: path, required: true, schema: {type: string}}
+        - {$ref: '#/components/parameters/Progress'}
+      responses:
+        '200':
+          description: 语料段落及同场景同分支的可见上下文，按原文顺序。手记通过手记列表查看。
+          content:
+            application/json:
+              schema: {type: array, minItems: 1, items: {$ref: '#/components/schemas/Passage'}}
+        '400': {$ref: '#/components/responses/Invalid'}
+        '404': {$ref: '#/components/responses/Unavailable'}
+  /notes:
+    get:
+      operationId: listNotes
+      parameters:
+        - {$ref: '#/components/parameters/Progress'}
+      responses:
+        '200':
+          description: 当前会话在所选进度可见的手记
+          content:
+            application/json:
+              schema: {type: array, items: {$ref: '#/components/schemas/Note'}}
+        '400': {$ref: '#/components/responses/Invalid'}
+    post:
+      operationId: createNote
+      requestBody: {$ref: '#/components/requestBodies/NoteInput'}
+      responses:
+        '201': {$ref: '#/components/responses/Saved'}
+        '400': {$ref: '#/components/responses/Invalid'}
+  /notes/{noteId}:
+    parameters:
+      - {name: noteId, in: path, required: true, schema: {type: string}}
+    put:
+      operationId: replaceNote
+      requestBody: {$ref: '#/components/requestBodies/NoteInput'}
+      responses:
+        '200': {$ref: '#/components/responses/Saved'}
+        '400': {$ref: '#/components/responses/Invalid'}
+        '404': {$ref: '#/components/responses/Unavailable'}
+    delete:
+      operationId: deleteNote
+      responses:
+        '204': {description: 已删除，无响应体}
+        '404': {$ref: '#/components/responses/Unavailable'}
+components:
+  parameters:
+    Progress: {name: progressId, in: query, required: true, schema: {type: string}}
+  requestBodies:
+    NoteInput:
+      required: true
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/NoteInput'}
+  responses:
+    Invalid:
+      description: 参数无效或进度不存在
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+    Unavailable:
+      description: 资料不存在、已删除、超过进度或不属于当前会话，对外统一为不可用
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+    Saved:
+      description: 保存后的完整手记
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Note'}
+  schemas:
+    Question:
+      type: object
+      additionalProperties: false
+      required: [question, progressId]
+      properties:
+        question: {type: string, pattern: '\S', maxLength: 2000}
+        progressId: {type: string}
+        noteIds:
+          description: 用户本次明确同意交给云端模型的手记。未选择时不使用手记。
+          type: array
+          items: {type: string}
+          uniqueItems: true
+          default: []
+    NoteInput:
+      type: object
+      required: [title, text, requiredProgressId]
+      properties:
+        title: {type: string, pattern: '\S', maxLength: 100}
+        text: {type: string, pattern: '\S', maxLength: 4000}
+        requiredProgressId: {type: string}
+    Note:
+      allOf:
+        - {$ref: '#/components/schemas/NoteInput'}
+        - type: object
+          required: [noteId]
+          properties:
+            noteId: {type: string}
+    Passage:
+      type: object
+      required: [passageId, originId, sourceType, title, location, text]
+      properties:
+        passageId: {type: string}
+        originId: {type: string}
+        sourceType: {enum: [QUEST, CHARACTER, BOOK, ARTIFACT, WEAPON, MAP, NOTE]}
+        title: {type: string}
+        location: {type: string}
+        speaker: {type: string}
+        text: {type: string}
+        sourceUrl: {type: string, format: uri, pattern: '^https://'}
+    Tool:
+      type: object
+      required: [name, count]
+      properties:
+        name: {enum: [search, readContext, findRelated]}
+        count: {type: integer, minimum: 0, description: 本次返回的可见段落数}
+    Delta:
+      type: object
+      required: [text, citations]
+      properties:
+        text: {type: string, minLength: 1, description: 新增的一段纯文本，非累计全文}
+        citations: {type: array, items: {$ref: '#/components/schemas/Passage'}}
+    Done:
+      type: object
+      required: [outcome]
+      properties:
+        outcome: {enum: [answered, clarify, insufficient]}
+    Error:
+      type: object
+      required: [code, message]
+      properties:
+        code: {enum: [INVALID_REQUEST, NOT_FOUND, MODEL_UNAVAILABLE, SEARCH_UNAVAILABLE, INTERNAL_ERROR]}
+        message: {type: string, description: 可直接展示的中文提示}

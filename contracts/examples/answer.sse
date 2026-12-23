@@ -1,0 +1,18 @@
+event: tool
+data: {"name":"search","count":1}
+
+event: tool
+data: {"name":"readContext","count":2}
+
+event: tool
+data: {"name":"findRelated","count":1}
+
+event: delta
+data: {"text":"船工说提前熄了灯，但他自己也承认这只是转述。","citations":[{"passageId":"dock.1","originId":"rumor","sourceType":"QUEST","title":"码头来客","location":"栈桥对话 1","speaker":"船工","text":"昨晚守灯人提前熄了灯。"},{"passageId":"dock.2","originId":"hearsay","sourceType":"QUEST","title":"码头来客","location":"栈桥对话 2","speaker":"船工","text":"我没亲眼见到，是听码头的人说的。"}]}
+
+event: delta
+data: {"text":"值班簿记载灯芯一直燃到天亮，遮板故障更能解释码头上看不见灯光的原因。","citations":[{"passageId":"log.1","originId":"log-entry","sourceType":"BOOK","title":"灯塔值班簿","location":"清晨记录","text":"灯芯一直燃到天亮。朝码头一侧的遮板卡住了。"}]}
+
+event: done
+data: {"outcome":"answered"}
+

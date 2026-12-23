@@ -1,0 +1,2 @@
+# SSE dispatch requires a terminating empty line, including after the last event.
+*.sse text eol=lf whitespace=-blank-at-eof

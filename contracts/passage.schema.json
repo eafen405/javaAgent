@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Akasha 语料段落 v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["passageId", "originId", "documentId", "sourceType", "revision", "title", "location", "sceneId", "branchId", "position", "requiredProgressId", "text", "entities"],
+  "properties": {
+    "passageId": {"$ref": "#/$defs/id"},
+    "originId": {"$ref": "#/$defs/id"},
+    "documentId": {"$ref": "#/$defs/id"},
+    "sourceType": {"enum": ["QUEST", "CHARACTER", "BOOK", "ARTIFACT", "WEAPON", "MAP"]},
+    "revision": {"$ref": "#/$defs/nonBlank"},
+    "title": {"$ref": "#/$defs/nonBlank"},
+    "location": {"$ref": "#/$defs/nonBlank"},
+    "sourceUrl": {"type": "string", "format": "uri", "pattern": "^https://"},
+    "gameVersion": {"$ref": "#/$defs/nonBlank"},
+    "sceneId": {"$ref": "#/$defs/id"},
+    "branchId": {"$ref": "#/$defs/id"},
+    "position": {"type": "integer", "minimum": 0},
+    "requiredProgressId": {"oneOf": [{"$ref": "#/$defs/id"}, {"type": "null"}]},
+    "speaker": {"$ref": "#/$defs/nonBlank"},
+    "text": {"$ref": "#/$defs/nonBlank"},
+    "entities": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/id"}}
+  },
+  "$defs": {
+    "id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9._-]*$"},
+    "nonBlank": {"type": "string", "pattern": "\\S"}
+  }
+}
