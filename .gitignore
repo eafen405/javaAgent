@@ -1,0 +1,12 @@
+# Local API credentials and deployment overrides
+.env
+.env.*
+!.env.example
+application-local.yml
+application-local.yaml
+application-local.properties
+
+# Source archives and private working data
+/data/
+/private/
+*.zip
