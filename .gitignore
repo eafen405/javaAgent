@@ -10,3 +10,8 @@ application-local.properties
 /data/
 /private/
 *.zip
+
+# Module build outputs
+/backend/target/
+/frontend/node_modules/
+/frontend/dist/
