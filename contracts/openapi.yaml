@@ -12,6 +12,15 @@ paths:
       responses:
         '200':
           description: 按可见范围从小到大排列，第一项为默认进度
+          headers:
+            X-Akasha-Mode:
+              description: demo 为本地演示，cloud 为真实云端查证。仅标识模式，不表示模型服务可用。
+              schema: {type: string, enum: [demo, cloud]}
+              example: demo
+            X-Akasha-Corpus:
+              description: lighthouse 为预填原创灯塔问题的内置快照，custom 为本地指定快照。
+              schema: {type: string, enum: [lighthouse, custom]}
+              example: lighthouse
           content:
             application/json:
               schema:
