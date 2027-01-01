@@ -1,6 +1,6 @@
 # Akasha 集成验收
 
-本次使用原创灯塔和《雾港灯讯》两份样例。浏览器连接真实 Java 后端的 `demo` 模式，叙述为本地样例；Spring AI 适配器使用本地模拟的供应商响应。**尚未验证真实云端回答。**
+本次使用原创灯塔和《雾港灯讯》两份样例。`demo` 下的灯塔叙述为本地样例。另用 `kimi` 配置在浏览器中完成了三组真实云端验收，结果见下文。DeepSeek 仅验证了模拟响应。
 
 ## 构建与验证
 
@@ -8,7 +8,7 @@
 | --- | --- | --- |
 | 仓库根目录 | `python -B -m unittest discover -s ingest -v` | 6 项通过，含两次逐字节比对、Schema、进度及同源校验。测试依赖 `jsonschema[format]` 4.x。 |
 | 仓库根目录 | `python -B ingest/export.py --manifest ingest/examples/manifest.json --out data/mist-demo` | 14 段、12 个同源组。跳过 1 个空段、1 个选项，3 项待核对。 |
-| `backend/` | `.\mvnw.cmd package` | 36 项通过，生成可执行 JAR。非 Windows 用 `./mvnw package`。 |
+| `backend/` | `.\mvnw.cmd package` | 38 项通过，生成可执行 JAR。非 Windows 用 `./mvnw package`。 |
 | `frontend/` | `npm ci`、`npm run build` | TypeScript 和生产构建通过。 |
 | `frontend/` | `npm run dev`、`npm run dev:mock` | 分别验证 Java 联调和浏览器离线回放。 |
 
@@ -39,4 +39,14 @@ Java 读取导出文件后，逐条请求 14 个段落的三个进度，共 42 �
 
 `CloudInvestigatorTest` 用脚本化模型验证轮次、工具上限、连续两轮无新增来源、拒绝未读 ID、同源去重和断连停止。`CloudTransportTest` 让 Spring AI 发出真实格式的请求，用 `MockRestServiceServer` 在本地拦截，验证工具结果回传、错误脱敏和缺密钥时的 503。普通构建不请求付费服务。
 
-真实云端验收需单独开启 `cloud`。仅用原创材料重复前述序章、第一章及附手记三次查证，核对引文、结论和可见范围，不以逐字匹配样例为准。
+## Kimi Code 实测
+
+2027-01-01，按[云端查证](../../README.md#云端查证)启动 `kimi`，通过本机 Vite 代理连接 Java 后端，实际请求 `k3.2-flash`，`reasoning_effort=high`。自动化测试另行断言了请求目标、模型 ID、强度、工具消息完整回传、缺密钥及 403 不回退。
+
+| 灯塔问题 | 工具调用 | 结束事件 | 本次浏览器耗时 | 核对结果 |
+| --- | ---: | --- | ---: | --- |
+| 序章 | 6 | `insufficient` | 5.47 秒 | 仅 `dock.1`、`dock.2`，未显示值班簿标题及后续情节；直读 `log.1` 返回 404 |
+| 第一章 | 3 | `answered` | 4.91 秒 | 引用 `dock.1`、`dock.2` 和 `log.1`，辨别转述与清晨记录 |
+| 第一章，勾选一条原创手记 | 4 | `answered` | 5.42 秒 | 引用了选中的手记，同时指出手记不能证明事实。查证后勾选已清空，切回序章不可见 |
+
+耗时为三次完整查证的单次观测，不是性能基准。另有一次序章请求因浏览器测试工具未能读取已关闭的流而未计入上表。模型措辞与调用次数可变，以可见范围、引文和结论为准。

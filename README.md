@@ -25,19 +25,27 @@ npm run dev
 | --- | --- | --- |
 | 联调样例 | 上述默认命令 | Java 真检索和引文校验，固定灯塔叙述，手记保存在匿名会话中，不调用模型 |
 | 离线样例 | 前端改用 `npm run dev:mock`，不启后端 | 回放原创 SSE，手记在当前标签页的 `sessionStorage`，不访问后端 |
-| 云端查证 | 后端按下节开启 `cloud`，前端仍用 `npm run dev` | 模型通过三个只读工具查证，按实际调用计费 |
+| 云端查证 | 后端按下节开启 `kimi` 或 `cloud`，前端仍用 `npm run dev` | 模型使用三个只读工具查证，消耗所选服务的额度 |
 
 在序章查预填问题，再切到第一章查同一问题。打开“栈桥对话 1”，核对下一句船工是否亲眼看见。再新建一条第一章手记，勾选后查证一次；下一问不会自动携带，切回序章后也看不到这条手记。[验收记录与截图](docs/verification/README.md)
 
 ## 云端查证
 
-仅在后端进程的环境中配置 `DEEPSEEK_API_KEY`，不要把密钥填入网页、命令参数或仓库。停掉默认后端，在 `backend/` 执行：
+停掉默认后端，在 `backend/` 选择以下一种方式。密钥只通过后端环境变量传入，不填入网页、命令参数或仓库。
+
+**Kimi Code 订阅（个人本机交互验收）**：设置 `KIMI_CODE_API_KEY`，使用[订阅接口](https://www.kimi.com/code/docs/kimi-code/models.html)的 `k3.2-flash`，固定 `reasoning_effort=high`。不是开放平台的按量付费密钥。遵守[交互使用规则](https://www.kimi.com/help/kimi-code/community-guidelines)，不要将个人订阅用于共享部署。
+
+```powershell
+.\mvnw.cmd spring-boot:run "-Dspring-boot.run.profiles=kimi"
+```
+
+**DeepSeek**：设置 `DEEPSEEK_API_KEY`。默认使用 `deepseek-flash`，可通过 `AKASHA_MODEL_NAME` 选择同一服务的兼容模型。
 
 ```powershell
 .\mvnw.cmd spring-boot:run "-Dspring-boot.run.profiles=cloud"
 ```
 
-刷新页面，确认右上角为“云端查证”。默认使用 `deepseek-flash`，可通过 `AKASHA_MODEL_NAME` 选择同一服务的兼容模型。缺密钥时查证返回 `503 MODEL_UNAVAILABLE`，不回退到样例。每次仅发送本次问题、工具定义及实际检出的可见材料；未经勾选的手记不进入检索器。匿名会话使用 HttpOnly Cookie，空闲 30 分钟过期；重启后端会丢失手记。
+刷新页面，确认右上角为“云端查证”。缺密钥时查证返回 `503 MODEL_UNAVAILABLE`，不回退到其他服务或样例。模型仅获得本次问题、查证规则、工具定义和实际检出的可见材料；工具调用历史仅在本次查证中回传。未经勾选的手记不进入检索器。匿名会话使用 HttpOnly Cookie，空闲 30 分钟过期；重启后端会丢失手记。
 
 一次查证最多 5 次模型请求、8 次工具调用，连续两轮未新增同源组就结束取证，最后一轮只能作答。断开时后端通过写流和心跳发现取消，停止后续调用。已发送的请求可能产生费用。Java 依据已读段落 ID 回填原文并按同源组去重；引用可溯源不等于推断一定正确，仍需核对上下文。
 

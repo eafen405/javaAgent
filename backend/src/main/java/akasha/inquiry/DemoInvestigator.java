@@ -13,7 +13,7 @@ import java.util.List;
 
 /** Deterministic lighthouse narrative, with the same reader and citation checks as cloud inquiries. */
 @Component
-@Profile("demo & !cloud")
+@Profile("demo & !cloud & !kimi")
 class DemoInvestigator implements Investigator {
     private final String sample;
 

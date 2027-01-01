@@ -6,6 +6,7 @@ import akasha.retrieval.InMemoryEvidenceIndex;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.test.web.servlet.MockMvc;
@@ -31,6 +32,7 @@ class CloudTransportTest {
             {"question":"守灯人昨晚真的提前熄灯了吗？","progressId":"start","noteIds":[]}
             """;
     private static final String ENDPOINT = "https://api.deepseek.com/chat/completions";
+    private static final String KIMI = "https://api.kimi.com/coding/v1/chat/completions";
     private final ObjectMapper mapper = new ObjectMapper();
     private final RestClient.Builder http = RestClient.builder();
     private final MockRestServiceServer provider = MockRestServiceServer.bindTo(http).build();
@@ -66,6 +68,47 @@ class CloudTransportTest {
     }
 
     @Test
+    void kimiUsesSubscriptionFlashHighAndReplaysTheOriginalToolTurnPrivately() throws Exception {
+        var function = Map.of("name", "search", "arguments", "{\"query\":\"熄灯\",\"mode\":\"KEYWORD\"}");
+        var tool = Map.of("id", "k1", "type", "function", "function", function);
+        var first = completion("tool_calls", Map.of("role", "assistant", "content", "",
+                "reasoning_content", "opaque-test-marker", "tool_calls", List.of(tool)));
+        var last = completion("stop", Map.of("role", "assistant", "reasoning_content", "private-marker", "content", """
+                {"outcome":"insufficient","paragraphs":[{"text":"仅有转述。","passageIds":["dock.1"]}]}
+                """));
+        provider.expect(requestTo(KIMI)).andExpect(jsonPath("$.model").value("k3.2-flash"))
+                .andExpect(jsonPath("$.reasoning_effort").value("high"))
+                .andExpect(jsonPath("$.messages[0].role").value("system"))
+                .andExpect(jsonPath("$.messages[1].role").value("user"))
+                .andExpect(jsonPath("$.tools.length()").value(3))
+                .andExpect(jsonPath("$.tools[0].function.parameters.type").value("object"))
+                .andExpect(jsonPath("$.temperature").doesNotExist())
+                .andRespond(withSuccess(first, APPLICATION_JSON));
+        provider.expect(requestTo(KIMI)).andExpect(jsonPath("$.reasoning_effort").value("high"))
+                .andExpect(jsonPath("$.messages[2].reasoning_content").value("opaque-test-marker"))
+                .andExpect(jsonPath("$.messages[2].tool_calls[0].id").value("k1"))
+                .andExpect(jsonPath("$.messages[3].tool_call_id").value("k1"))
+                .andExpect(jsonPath("$.messages[3].content").value(org.hamcrest.Matchers.containsString("dock.1")))
+                .andRespond(withSuccess(last, APPLICATION_JSON));
+        assertThat(inquire(new KimiCodeChatModel("test-only", http, mapper)))
+                .contains("event: tool", "dock.1", "仅有转述。", "insufficient")
+                .doesNotContain("marker", "reasoning_content", "log.1", "event: error", "test-only");
+        provider.verify();
+    }
+
+    @Test
+    void kimiRejectsMissingKeyAndDoesNotFallBackOnForbidden() throws Exception {
+        var web = controller(new CloudConfiguration().kimiInvestigator("", mapper));
+        web.perform(post("/api/v1/inquiries").contentType(APPLICATION_JSON).content(QUESTION))
+                .andExpect(request().asyncNotStarted()).andExpect(status().isServiceUnavailable());
+        provider.expect(requestTo(KIMI)).andRespond(withForbiddenRequest().body("provider detail"));
+        assertThat(inquire(new KimiCodeChatModel("test-only", http, mapper)))
+                .containsOnlyOnce("event: error").contains("MODEL_UNAVAILABLE")
+                .doesNotContain("provider detail", "event: done", "test-only");
+        provider.verify();
+    }
+
+    @Test
     void providerFailureDoesNotRetryOrPublishPrivateErrorDetails() throws Exception {
         provider.expect(requestTo(ENDPOINT)).andRespond(withServerError().body("private failure"));
         assertThat(inquire()).containsOnlyOnce("event: error").contains("MODEL_UNAVAILABLE")
@@ -96,7 +139,10 @@ class CloudTransportTest {
     }
 
     private String inquire() throws Exception {
-        var model = CloudConfiguration.model("test-only", "test-model", http);
+        return inquire(CloudConfiguration.model("test-only", "test-model", http));
+    }
+
+    private String inquire(ChatModel model) throws Exception {
         var web = controller(new CloudInvestigator(model, mapper));
         var pending = web.perform(post("/api/v1/inquiries").contentType(APPLICATION_JSON).content(QUESTION))
                 .andExpect(request().asyncStarted()).andReturn();

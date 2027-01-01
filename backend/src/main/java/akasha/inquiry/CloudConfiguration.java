@@ -17,19 +17,31 @@ import java.net.http.HttpClient;
 import java.time.Duration;
 
 @Configuration(proxyBeanMethods = false)
-@Profile("cloud")
+@Profile({"cloud", "kimi"})
 class CloudConfiguration {
     @Bean
+    @Profile("kimi")
+    Investigator kimiInvestigator(@Value("${KIMI_CODE_API_KEY:}") String apiKey, ObjectMapper mapper) {
+        var model = apiKey.isBlank() ? null : new KimiCodeChatModel(apiKey, http(Duration.ofSeconds(60)), mapper);
+        return new CloudInvestigator(model, mapper);
+    }
+
+    @Bean
+    @Profile("!kimi")
     Investigator cloudInvestigator(@Value("${akasha.model.api-key}") String apiKey,
                                    @Value("${akasha.model.name}") String name, ObjectMapper mapper) {
         if (apiKey.isBlank() || name.isBlank()) {
             return new CloudInvestigator(null, mapper);
         }
+        var model = model(apiKey, name, http(Duration.ofSeconds(25)));
+        return new CloudInvestigator(model, mapper);
+    }
+
+    private static RestClient.Builder http(Duration timeout) {
         var client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(8)).build();
         var factory = new JdkClientHttpRequestFactory(client);
-        factory.setReadTimeout(Duration.ofSeconds(25));
-        var model = model(apiKey, name, RestClient.builder().requestFactory(factory));
-        return new CloudInvestigator(model, mapper);
+        factory.setReadTimeout(timeout);
+        return RestClient.builder().requestFactory(factory);
     }
 
     static OpenAiChatModel model(String apiKey, String name, RestClient.Builder http) {
