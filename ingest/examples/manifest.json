@@ -1,0 +1,31 @@
+{
+  "progress": [
+    {"progressId": "start", "label": "序幕"},
+    {"progressId": "low-tide", "label": "第一折"},
+    {"progressId": "dawn", "label": "第二折"}
+  ],
+  "entities": {
+    "雾灯": "mist-lamp",
+    "守灯人": "lamp-keeper",
+    "潮信": "tide-letter",
+    "铜哨": "brass-whistle"
+  },
+  "documents": [
+    {
+      "documentId": "mist-harbor",
+      "file": "mist-harbor.txt",
+      "sourceType": "QUEST",
+      "revision": "demo-v1",
+      "defaultProgressId": "start",
+      "sourceUrl": "https://example.org/original/mist-harbor",
+      "gameVersion": "demo-1"
+    },
+    {
+      "documentId": "mist-harbor-copy",
+      "file": "mist-harbor-copy.txt",
+      "sourceType": "QUEST",
+      "revision": "demo-v1",
+      "defaultProgressId": "start"
+    }
+  ]
+}

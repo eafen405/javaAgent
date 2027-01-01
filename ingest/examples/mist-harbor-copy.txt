@@ -1,0 +1,7 @@
+# 雾港灯讯（抄本乙）
+来源：http://example.org/insecure-copy
+
+场景：渡口夜雾 {id:pier} {progress:start}
+船工：雾灯又闪了三下，像是有人在海那边回话。 <!-- origin:mist-lamp-signal -->
+船工：雾还没散，先别点灯。 <!-- origin:shared-warning -->
+抄本页脚有被水浸过的痕迹。
