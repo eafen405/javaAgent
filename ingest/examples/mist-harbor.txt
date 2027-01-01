@@ -1,0 +1,24 @@
+# 雾港灯讯
+来源：https://example.org/original/mist-harbor
+
+场景：渡口夜雾 {id:pier} {progress:start}
+船工：雾灯又闪了三下，像是有人在海那边回话。 <!-- origin:mist-lamp-signal -->
+守灯人：别数灯，先听潮。
+雾把栈桥尽头的木桩吞掉了一半。
+旁白：港口的钟没有响。
+
+分支：追问灯语 {id:ask}
+船工：灯语是在催船回港，还是在赶船离开？
+选项：追问潮信的来历
+船工：雾还没散，先别点灯。 <!-- origin:shared-warning -->
+守灯人：
+
+分支：沿堤离开 {id:leave} {progress:low-tide}
+船工：雾还没散，先别点灯。
+守灯人：潮信留在石阶下，退潮前别去取。
+
+场景：灯塔石阶 {id:steps} {progress:low-tide}
+守灯人：台阶第三级是空的，潮信就压在下面。
+石阶缝里卡着一枚旧铜哨。
+进度：null
+船工：我只听过前一句，后面的来历我说不准。
