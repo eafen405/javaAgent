@@ -34,11 +34,27 @@ class CloudInvestigatorTest {
     private static final String EMPTY = "{\"outcome\":\"insufficient\",\"paragraphs\":[]}";
 
     @Test
+    void asksForOneMissingClueWithoutPublishingUnverifiedText() {
+        var result = run(answer("""
+                {"outcome":"clarify","cue":"place","paragraphs":[{"text":"invented","passageIds":[]}]}
+                """));
+        assertThat(result).containsOnlyOnce("event: delta").contains("这事发生在哪儿？", "clarify")
+                .doesNotContain("invented", "cue");
+        assertThat(prompts.getFirst().getInstructions().getFirst().getText()).contains("虚空终端", "说完就停");
+    }
+
+    @Test
+    void emptyArchiveGetsOneShortAnswer() {
+        assertThat(run(answer(EMPTY))).containsOnlyOnce("event: delta")
+                .contains("档案里没查到这条。", "insufficient");
+    }
+
+    @Test
     void customSnapshotNeverUsesLighthouseClaimsEvenWithIdenticalIds() throws IOException {
         var agent = new DemoInvestigator(mapper, new SnapshotConfiguration("custom"));
         when(reader.search(anyString(), any())).thenReturn(List.of(passage("dock.1", "rumor")));
         evidence.publish(agent.investigate("守灯人昨晚真的提前熄灯了吗？", List.of(), evidence));
-        assertThat(output.toString(UTF_8)).contains("server-dock.1", "insufficient", "关键词")
+        assertThat(output.toString(UTF_8)).contains("server-dock.1", "insufficient", "线索在这几页。")
                 .doesNotContain("船工", "值班簿");
     }
 

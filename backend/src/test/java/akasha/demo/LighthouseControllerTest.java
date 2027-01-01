@@ -29,8 +29,12 @@ class LighthouseControllerTest {
                 .andExpect(jsonPath("$[0].progressId").value("start"));
         String input = new ClassPathResource("examples/question.json").getContentAsString(UTF_8);
         assertThat(replay(input.replace("morning", "start")))
+                .isEqualTo(new ClassPathResource("examples/prologue.sse").getContentAsString(UTF_8))
                 .contains("insufficient", "dock.1").doesNotContain("log.1", "值班簿");
         assertThat(replay(input)).isEqualTo(new ClassPathResource("examples/answer.sse").getContentAsString(UTF_8));
+        assertThat(replay("""
+                {"question":"那件事呢？","progressId":"start"}
+                """)).isEqualTo(new ClassPathResource("examples/clarify.sse").getContentAsString(UTF_8));
     }
 
     @Test

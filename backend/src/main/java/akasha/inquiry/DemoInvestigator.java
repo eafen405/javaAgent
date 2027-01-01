@@ -39,7 +39,7 @@ class DemoInvestigator implements Investigator {
         if (sample == null) {
             var hits = evidence.search(question, Mode.KEYWORD).stream().map(Passage::passageId).toList();
             if (!hits.isEmpty()) {
-                paragraphs.add(new Paragraph("找到这些相关原文。仅凭关键词命中还不能确认结论。", hits));
+                paragraphs.add(new Paragraph("线索在这几页。", hits));
             }
             return new Answer(Outcome.insufficient, paragraphs);
         }
@@ -49,12 +49,11 @@ class DemoInvestigator implements Investigator {
             var records = evidence.findRelated("dock.1", SourceType.BOOK);
             var dock = List.of("dock.1", "dock.2");
             if (records.stream().anyMatch(p -> "log.1".equals(p.passageId()))) {
-                paragraphs.add(new Paragraph("船工说提前熄了灯，但他自己也承认这只是转述。", dock));
-                paragraphs.add(new Paragraph("值班簿记载灯芯一直燃到天亮，遮板故障更能解释码头上看不见灯光的原因。",
-                        List.of("log.1")));
+                paragraphs.add(new Paragraph("没熄。灯芯燃到天亮，卡住的是朝码头的遮板。", List.of("log.1")));
+                paragraphs.add(new Paragraph("船工的消息倒是灵通。可惜不是亲眼所见。", dock));
                 outcome = Outcome.answered;
             } else {
-                paragraphs.add(new Paragraph("船工说守灯人提前熄了灯，但他没有亲眼见到。目前只有转述，还不能确认灯是否真的熄灭。", dock));
+                paragraphs.add(new Paragraph("船工没看见。他也是听来的。", dock));
             }
         } else if (selected.isEmpty()) {
             return new Answer(Outcome.clarify, List.of());
@@ -63,7 +62,7 @@ class DemoInvestigator implements Investigator {
             var ids = evidence.search(selected.getFirst().title(), Mode.KEYWORD).stream()
                     .filter(p -> p.sourceType() == SourceType.NOTE).map(Passage::passageId).toList();
             if (!ids.isEmpty()) {
-                paragraphs.add(new Paragraph("本次授权的手记可供对照，不能单独证明剧情事实。", ids));
+                paragraphs.add(new Paragraph("你的手记也在这儿。", ids));
             }
         }
         return new Answer(outcome, paragraphs);

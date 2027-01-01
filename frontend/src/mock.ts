@@ -66,7 +66,7 @@ export function replay({ question, progressId, noteIds }: Question, signal: Abor
       return { passageId: `note:${id}`, originId: `note:${id}`, sourceType: 'NOTE',
         title: note.title, location: '研究手记', text: note.text }
     })
-    const delta = { text: '本次选中的研究手记提供了个人线索，仍需与原文互证。', citations }
+    const delta = { text: '你的手记也在这儿。', citations }
     stream = stream.replace(/^event: done/m, () => `event: delta\ndata: ${JSON.stringify(delta)}\n\nevent: done`)
   }
 

@@ -61,7 +61,15 @@ final class Evidence {
             throw new ApiErrors.ModelUnavailable();
         }
         if (answer.outcome() == Outcome.clarify) {
-            events.send("delta", new Delta("能补充一下人物、地点或记得的那句原话吗？", List.of()));
+            // Select a question without publishing an unverified claim from the model.
+            String question = switch (answer.cue()) {
+                case "person" -> "你说的那个人，叫什么？";
+                case "place" -> "这事发生在哪儿？";
+                case "time" -> "你问的是哪个时期？";
+                case "quote" -> "那句原话，还记得哪几个字？";
+                case null, default -> "你指的是哪件事？";
+            };
+            events.send("delta", new Delta(question, List.of()));
             events.send("done", new Done(Outcome.clarify));
             return;
         }
@@ -87,7 +95,7 @@ final class Evidence {
             published = true;
         }
         if (!published) {
-            events.send("delta", new Delta("当前可见的资料不足以核实这个说法。", List.of()));
+            events.send("delta", new Delta(read.isEmpty() ? "档案里没查到这条。" : "线索到这儿就断了。", List.of()));
         }
         events.send("done", new Done(hasPublicSource ? outcome : Outcome.insufficient));
     }
