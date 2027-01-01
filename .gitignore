@@ -15,3 +15,5 @@ application-local.properties
 /backend/target/
 /frontend/node_modules/
 /frontend/dist/
+/ingest/__pycache__/
+/ingest/out-demo/

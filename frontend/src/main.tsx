@@ -17,7 +17,8 @@ function App() {
   const chapters = data?.chapters
   const cloud = data?.mode === 'cloud'
   const [index, setIndex] = useState(0)
-  const [question, setQuestion] = useState(sampleQuestion)
+  const [question, setQuestion] = useState<string>()
+  const lighthouse = data?.lighthouse ?? false
   const progress = chapters?.[index].progressId
   const progressSelect = useRef<HTMLSelectElement>(null)
   useLayoutEffect(() => { progressSelect.current?.focus({ preventScroll: true }) }, [index])
@@ -29,26 +30,28 @@ function App() {
     </header>
     <main>
       <section className="case">
-        <div className="eyebrow"><BookOpen size={17} /> 原创档案 / 01</div>
-        <h1>灯塔疑云</h1>
-        <p>昨夜，码头上的人没能看见灯光。</p>
+        <div className="eyebrow"><BookOpen size={17} />{lighthouse ? '原创档案 / 01' : '剧情档案'}</div>
+        <h1>{lighthouse ? '灯塔疑云' : '剧情查证'}</h1>
+        {lighthouse && <p>昨夜，码头上的人没能看见灯光。</p>}
       </section>
       {error ? <Failure error={error} retry={retry} /> : !chapters ? <p role="status">正在加载剧情进度…</p>
         : <Workspace key={progress} chapters={chapters} index={index} switchTo={setIndex} progressSelect={progressSelect}
-            question={question} setQuestion={setQuestion} cloud={cloud} />}
+            question={question ?? (lighthouse ? sampleQuestion : '')} setQuestion={setQuestion}
+            cloud={cloud} lighthouse={lighthouse} />}
     </main>
   </>
 }
 
 type WorkspaceProps = {
   cloud: boolean
+  lighthouse: boolean
   chapters: Progress[]; index: number; switchTo: (index: number) => void
   progressSelect: React.RefObject<HTMLSelectElement | null>
   question: string; setQuestion: (text: string) => void
 }
 
 // A progress change unmounts this entire scope, including dialogs and pending requests.
-function Workspace({ chapters, index, switchTo, progressSelect, question, setQuestion, cloud }: WorkspaceProps) {
+function Workspace({ chapters, index, switchTo, progressSelect, question, setQuestion, cloud, lighthouse }: WorkspaceProps) {
   const progress = chapters[index].progressId
   const visible = useMemo(() => chapters.slice(0, index + 1), [chapters, index])
   const loadNotes = useCallback(async (signal: AbortSignal) => {
@@ -117,7 +120,7 @@ function Workspace({ chapters, index, switchTo, progressSelect, question, setQue
           <Search size={21} />
           <input aria-label="查证问题" value={question} maxLength={2000} placeholder="想查证什么？"
             onChange={e => { reset(); setQuestion(e.target.value) }} />
-          {question !== sampleQuestion && <button className="icon" type="button" title="恢复样例问题" aria-label="恢复样例问题"
+          {lighthouse && question !== sampleQuestion && <button className="icon" type="button" title="恢复样例问题" aria-label="恢复样例问题"
             onClick={() => { reset(); setQuestion(sampleQuestion) }}><RotateCcw size={18} /></button>}
         </div>
         <div className="actions">

@@ -43,7 +43,9 @@ B 实现 [EvidenceIndex](../backend/src/main/java/akasha/retrieval/EvidenceIndex
 
 C 以 [OpenAPI 3.1](openapi.yaml) 为准，对同源 `/api/v1` 发请求。首次加载 `GET /progress`，默认第一项；匿名会话由后端用 HttpOnly Cookie 建立。手记只在当前会话使用，保存不等于同意发往云端。界面明确提示后逐次勾选。切换进度时取消原请求，清空旧结果和勾选，按新进度重取手记。
 
-用 `fetch` POST [question.json](examples/question.json) 到 `/api/v1/inquiries`，按 [answer.sse](examples/answer.sse) 读流。非 200 先读 JSON 错误。200 响应按 UTF-8 增量解码，以空行分帧，`event` 选择 `x-sse-events` 定义的 `data` 结构；一次网络读取可能不足一帧或含多帧。
+后端和网站通过 `GET /progress` 的响应头 `X-Akasha-Mode: demo` 或 `X-Akasha-Mode: cloud` 区分联调样例与云端查证；`X-Akasha-Corpus: lighthouse` 表示内置样例，`custom` 表示自定义快照，不预填灯塔问题。响应正文仍是进度数组。离线模式不发请求。
+
+用 `fetch` POST [question.json](examples/question.json) 到 `/api/v1/inquiries`，按 [answer.sse](examples/answer.sse) 读流。非 200 先读 JSON 错误。200 响应按 UTF-8 增量解码，以空行分帧，忽略以冒号开头的心跳注释，`event` 选择 `x-sse-events` 定义的 `data` 结构；一次网络读取可能不足一帧或含多帧。
 
 - `tool` 表示一次工具调用已结束。`delta` 追加一个纯文本段落，引文随段落一起显示。一般说明或追问可无引文。点语料引文按当前进度读上下文，点手记引文打开本次所选的对应手记。
 - 正常流至少有一条 `delta`，最后 `done` 给出回答、追问或证据不足。开流后出错以 `error` 结束，二者只出现其一。无终止事件即断开视作中断，保留已收到的内容并允许手动重试；主动取消时后端停止后续模型请求。

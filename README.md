@@ -2,11 +2,63 @@
 
 四人 Java 课程项目：面向中文玩家的《原神》剧情考据网站。用户可以用模糊的剧情片段提问，查看模型找到了什么、哪些说法有原文支持，以及哪些问题仍无法确认。
 
-**当前进度：可运行的联调骨架。** React 和 Spring Boot 共用原创灯塔样例，已接通剧情进度和查证事件流。当前回放固定结果，不调用模型，不读真实游戏语料；数据库、检索和研究手记仍待实现。
+**默认可离线联调。** 后端从原创灯塔快照构建内存索引。按剧情进度查证，点引文回读上下文，或勾选本次允许查阅的研究手记。演示模式用固定叙述，云端模式才由 Spring AI 请求模型。仓库不附带游戏原文。
 
-## 领取任务
+## 快速启动
 
-克隆仓库后，打开对应任务说明，把全文交给自己的编码助手即可。分支和修改范围见 [AGENTS.md](AGENTS.md)，首版接口见 [contracts](contracts/README.md)。
+需要 JDK 21 和 Node.js 24。首次下载依赖需联网。打开两个终端，分别从仓库根目录执行：
+
+```powershell
+cd backend
+.\mvnw.cmd spring-boot:run
+```
+
+```sh
+cd frontend
+npm ci
+npm run dev
+```
+
+打开 Vite 给出的地址（默认 `http://127.0.0.1:5173`）。`/api` 代理到本机 8080 端口。macOS / Linux 将 `.\mvnw.cmd` 换为 `./mvnw`。
+
+| 页面标识 | 启动方式 | 答案、手记和网络 |
+| --- | --- | --- |
+| 联调样例 | 上述默认命令 | Java 真检索和引文校验，固定灯塔叙述，手记保存在匿名会话中，不调用模型 |
+| 离线样例 | 前端改用 `npm run dev:mock`，不启后端 | 回放原创 SSE，手记在当前标签页的 `sessionStorage`，不访问后端 |
+| 云端查证 | 后端按下节开启 `cloud`，前端仍用 `npm run dev` | 模型通过三个只读工具查证，按实际调用计费 |
+
+在序章查预填问题，再切到第一章查同一问题。打开“栈桥对话 1”，核对下一句船工是否亲眼看见。再新建一条第一章手记，勾选后查证一次；下一问不会自动携带，切回序章后也看不到这条手记。[验收记录与截图](docs/verification/README.md)
+
+## 云端查证
+
+仅在后端进程的环境中配置 `DEEPSEEK_API_KEY`，不要把密钥填入网页、命令参数或仓库。停掉默认后端，在 `backend/` 执行：
+
+```powershell
+.\mvnw.cmd spring-boot:run "-Dspring-boot.run.profiles=cloud"
+```
+
+刷新页面，确认右上角为“云端查证”。默认使用 `deepseek-flash`，可通过 `AKASHA_MODEL_NAME` 选择同一服务的兼容模型。缺密钥时查证返回 `503 MODEL_UNAVAILABLE`，不回退到样例。每次仅发送本次问题、工具定义及实际检出的可见材料；未经勾选的手记不进入检索器。匿名会话使用 HttpOnly Cookie，空闲 30 分钟过期；重启后端会丢失手记。
+
+一次查证最多 5 次模型请求、8 次工具调用，连续两轮未新增同源组就结束取证，最后一轮只能作答。断开时后端通过写流和心跳发现取消，停止后续调用。已发送的请求可能产生费用。Java 依据已读段落 ID 回填原文并按同源组去重；引用可溯源不等于推断一定正确，仍需核对上下文。
+
+## 语料快照
+
+仓库默认加载 [原创灯塔](contracts/examples/)。试用另一个原创章节时，从根目录执行：
+
+```powershell
+python -B ingest/export.py --manifest ingest/examples/manifest.json --out data/mist-demo
+cd backend
+$env:AKASHA_DATA_DIR = (Resolve-Path ../data/mist-demo).Path
+.\mvnw.cmd spring-boot:run
+```
+
+刷新页面，试查“潮信”。在“序幕”看不到这条线索，切到“第一折”可以点开相关原文。自定义快照在 `demo` 模式仅返回关键词命中，不自动推断结论。
+
+仅加载指定目录下的 `progress.json` 和 `passages.jsonl`，启动时整份校验，不合格则启动失败。更新后需重启。恢复灯塔时在同一终端执行 `Remove-Item Env:AKASHA_DATA_DIR` 后重启。导出格式与限制见 [ingest](ingest/README.md)。真实资料仅存本机 `data/`；只把获准交给模型处理的内容用于云端快照。
+
+## 分工与接口
+
+协作规则见 [AGENTS.md](AGENTS.md)，字段和事件顺序见 [contracts](contracts/README.md)。
 
 | 负责人 | 第一次交付 | GitHub |
 | --- | --- | --- |
@@ -15,36 +67,7 @@
 | C 网站 | [引文上下文和研究手记](docs/tasks/C-web.md) | [#10](https://github.com/eafen405/javaAgent/issues/10) |
 | 组长 | [接入模型、校验引文与集成](contracts/README.md#查证) | [#11](https://github.com/eafen405/javaAgent/issues/11) |
 
-## 启动样例
-
-仅看网页：安装 Node.js 24，在仓库根目录运行以下命令，打开终端显示的本地地址。第一次安装依赖需要联网，回放本身不依赖后端。
-
-```sh
-cd frontend
-npm ci
-npm run dev:mock
-```
-
-前后端联调：用 JDK 21，在 `backend/` 运行 `./mvnw spring-boot:run`（Windows 使用 `./mvnw.cmd spring-boot:run`）。另开终端进入 `frontend/`，第一次运行 `npm ci`，再运行 `npm run dev`。Vite 将 `/api` 转发到本机 8080 端口。两种启动方式选一种即可。
-
-保留预填问题，选择“序章”查证应得到“证据不足”，切换至“第一章”再查应出现值班簿引文。其他问题返回澄清。联调模式下只开放 `GET /api/v1/progress` 和 `POST /api/v1/inquiries`，对应后端 `demo` 配置。
-
-验证：在 `backend/` 执行 `./mvnw test`，在 `frontend/` 执行 `npm run build`。
-
-## 一次查证
-
-> 散兵以前那个朋友真的丢下他跑了吗？
-
-1. 模型保留原问，调用 `search` 查找候选人物和事件。线索不足时先追问。
-2. 用 `readContext` 核实说话人、场景和前后文，区分角色听到的说法与实际发生的事。
-3. 用 `findRelated` 查找其他任务、角色故事及获准使用的小组笔记，主动核对反证。同一场景的不同转录只算一份证据。
-4. 网站展示结论、可展开的出处和查证记录。找不到依据时标明未决之处，不用猜测补齐剧情。
-
-## 首版设计
-
-- **后端**：Java 21 + Spring Boot 3 + Spring AI。云端大模型决定下一步查什么，Java 执行只读工具，限制剧情进度、笔记权限和调用次数，校验引文是否来自本次取得的可见段落。
-- **检索**：PostgreSQL + pgvector，组合关键词和语义检索。云端向量模型首选 `qwen3.7-text-embedding`，不在网站服务器部署大模型。
-- **前端**：React + TypeScript + Vite。重点是口语提问、进度选择、查证过程和原文阅读。GPT-SoVITS 仅作为可选的本地朗读功能。
+`search` 目前采用中文关键词和实体匹配，`SEMANTIC`、`HYBRID` 降级为关键词。`readContext` 限同资料、同场景、同分支；`findRelated` 排除同资料与同源转录。PostgreSQL、pgvector 和向量模型仍属后续计划。
 
 ## 复核语料
 

@@ -40,12 +40,16 @@ async function request(path: string, signal: AbortSignal, method = 'GET', body?:
   return response
 }
 
-export async function listProgress(signal: AbortSignal): Promise<{ chapters: Progress[]; mode: Mode }> {
-  if (offline) return { chapters: (await import('./mock')).chapters, mode: 'offline' }
+export async function listProgress(signal: AbortSignal): Promise<{ chapters: Progress[]; mode: Mode; lighthouse: boolean }> {
+  if (offline) return { chapters: (await import('./mock')).chapters, mode: 'offline', lighthouse: true }
   const response = await request('/progress', signal)
   const chapters = await response.json()
   if (!Array.isArray(chapters) || !chapters.length) throw new ApiError('暂时没有可用的剧情进度。')
-  return { chapters, mode: response.headers.get('X-Akasha-Mode') === 'cloud' ? 'cloud' : 'demo' }
+  return {
+    chapters,
+    mode: response.headers.get('X-Akasha-Mode') === 'cloud' ? 'cloud' : 'demo',
+    lighthouse: response.headers.get('X-Akasha-Corpus') !== 'custom',
+  }
 }
 
 export async function listNotes(progressId: string, signal: AbortSignal): Promise<Note[]> {
